@@ -46,6 +46,7 @@ outer.bottom     = 46
 alt-enter       = 'exec-and-forget open -a Ghostty'
 alt-shift-enter = 'exec-and-forget open -a "Google Chrome"'
 alt-d           = 'exec-and-forget open -a Raycast'   # Hyprland: alt D menu (rofi) — restored from skhd
+alt-shift-v     = 'exec-and-forget open "raycast://extensions/raycast/clipboard-history/clipboard-history"'  # Hyprland: alt SHIFT V cliphist
 alt-shift-n     = 'exec-and-forget /bin/bash -lc "$HOME/.local/bin/theme-toggle toggle"'
 
 # --- window management ---
