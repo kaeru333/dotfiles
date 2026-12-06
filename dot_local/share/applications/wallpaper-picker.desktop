@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Wallpaper Picker
+GenericName=Wallpaper Switcher
+Comment=Rofi サムネイル付き壁紙ピッカーで背景画像を切り替える
+Exec=/home/yoshimi/.config/hypr/scripts/wallpaper_picker.sh pick
+Icon=preferences-desktop-wallpaper
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=wallpaper;background;theme;壁紙;背景;

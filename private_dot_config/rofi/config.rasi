@@ -1,6 +1,11 @@
-
-@theme "/home/yoshimi/.local/share/rofi/themes/rounded-green-dark.rasi"
-
 configuration {
+    modes: "drun";
     show-icons: true;
+    scroll-method: 1;
+    display-drun: "󰀻 Apps";
+    drun-display-format: "{name}";
+    drun-exclude-categories: "ConsoleOnly";
+    drun-match-fields: "name,generic,keywords";
 }
+
+@theme "/home/yoshimi/.config/rofi/themes/viegphunt-catppuccin.rasi"

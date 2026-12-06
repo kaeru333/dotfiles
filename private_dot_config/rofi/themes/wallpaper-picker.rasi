@@ -1,0 +1,105 @@
+/* ViegPhunt × Catppuccin Mocha グラスモーフィズム Rofi 壁紙ピッカーテーマ */
+
+* {
+    bg:          #1e1e2ee6;
+    bg-alt:      #313244cc;
+    bg-card:     #18182599;
+    fg:          #cdd6f4ff;
+    fg-muted:    #a6adc8ff;
+    accent:      #cba6f7ff;
+    accent-pink: #f5c2e7ff;
+    accent-blue: #89b4faff;
+    urgent:      #f38ba8ff;
+
+    background-color: transparent;
+    text-color:       @fg;
+    font:             "CodeNewRoman Nerd Font 12";
+}
+
+window {
+    background-color: @bg;
+    border:           2px;
+    border-color:     @accent;
+    border-radius:    16px;
+    width:            960px;
+    padding:          20px;
+}
+
+mainbox {
+    spacing:  16px;
+    children: [ inputbar, listview ];
+}
+
+inputbar {
+    background-color: @bg-alt;
+    border-radius:    12px;
+    padding:          10px 16px;
+    spacing:          12px;
+    children:         [ prompt, textbox-hint ];
+}
+
+prompt {
+    text-color: @accent-pink;
+    font:       "CodeNewRoman Nerd Font Bold 13";
+}
+
+textbox-hint {
+    expand:         true;
+    content:        "←↓↑→ / hjkl: 移動   •   Enter / 左クリック: 適用   •   s: Drive同期   •   Esc / q: 閉じる";
+    text-color:     @fg-muted;
+    vertical-align: 0.5;
+}
+
+listview {
+    columns:      3;
+    lines:        2;
+    flow:         horizontal;
+    fixed-height: false;
+    fixed-columns: true;
+    spacing:      14px;
+    scrollbar:    false;
+    cycle:        true;
+}
+
+element {
+    orientation:      vertical;
+    padding:          12px;
+    spacing:          10px;
+    border-radius:    12px;
+    border:           1px;
+    border-color:     #45475a66;
+    background-color: @bg-card;
+    children:         [ element-icon, element-text ];
+}
+
+element normal.normal {
+    background-color: @bg-card;
+    text-color:       @fg;
+}
+
+element normal.active {
+    background-color: #313244aa;
+    border-color:     @accent-blue;
+    text-color:       @accent-blue;
+}
+
+element selected.normal,
+element selected.active {
+    background-color: @bg-alt;
+    border:           2px;
+    border-color:     @accent-pink;
+    text-color:       @accent-pink;
+}
+
+element-icon {
+    size:             250px;
+    horizontal-align: 0.5;
+    vertical-align:   0.5;
+    border-radius:    8px;
+}
+
+element-text {
+    horizontal-align: 0.5;
+    vertical-align:   0.5;
+    text-color:       inherit;
+}

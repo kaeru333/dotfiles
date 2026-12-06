@@ -20,6 +20,9 @@
 set -u
 
 readonly INTERNAL="eDP-1"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "$SCRIPT_DIR/_hypr_ipc.sh"
 readonly PROBE_RETRY=5      # hyprctl の応答待ち回数
 readonly ENABLE_RETRY=8     # 内蔵画面の有効化を試みる回数
 readonly INTERVAL=1
@@ -58,7 +61,7 @@ fi
 log "有効モニター 0 枚を検出．$INTERNAL を有効化します"
 
 for ((i = 1; i <= ENABLE_RETRY; i++)); do
-    hyprctl keyword monitor "${INTERNAL},preferred,auto,1" >/dev/null 2>&1
+    hypr_monitor_enable "${INTERNAL}" preferred auto 1 >/dev/null 2>&1
     sleep "$INTERVAL"
     count=$(monitor_count)
     if [[ -n "$count" && "$count" -ge 1 ]]; then

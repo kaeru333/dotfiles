@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Hyprland 向け Steam + Gamescope 安定起動ラッパー
+#
+# 使い方 (Steam ゲームのプロパティ -> 起動オプション):
+#   steam-gamescope -- %command%
+#
+# 主な対策:
+#   1. 接続中モニターの実解像度・リフレッシュレートを hyprctl から自動取得し，
+#      4K ハードコードによる内蔵画面 (1920x1200) での比率崩れ・iGPU 過負荷を防ぐ．
+#   2. 4K 接続時は AMD Barcelo iGPU 向けに 1080p -> 4K FSR アップスケールを既定にする
+#      (STEAM_GS_NATIVE=1 を付けるとネイティブ解像度で描画)．
+#   3. Steam が注入する LD_PRELOAD (gameoverlayrenderer.so) を Gamescope 本体から外し，
+#      長時間プレイ時の急激なフレームドロップや Xwayland リスタートを防止する．
+#   4. gamemoderun がインストールされていれば自動で併用する．
+
+set -euo pipefail
+
+# "--" 以降のゲームコマンドを取り出す
+if [[ "${1:-}" == "--" ]]; then
+    shift
+fi
+
+if [[ $# -eq 0 ]]; then
+    echo "使い方: steam-gamescope -- <コマンド...>" >&2
+    exit 2
+fi
+
+# フォーカス中モニターの解像度・リフレッシュレートを取得 (失敗時は 1920x1200@60)
+out_w=1920
+out_h=1200
+out_r=60
+
+if command -v hyprctl >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+    mon_info="$(hyprctl monitors -j 2>/dev/null | jq -r '
+        (map(select(.focused == true))[0] // .[0])
+        | "\(.width) \(.height) \(.refreshRate | floor)"
+    ' 2>/dev/null || true)"
+    if [[ -n "$mon_info" ]]; then
+        read -r out_w out_h out_r <<<"$mon_info"
+    fi
+fi
+
+# 描画解像度の決定: 4K 外部モニター時は FSR アップスケールで iGPU 負荷を抑える
+ren_w="$out_w"
+ren_h="$out_h"
+extra_args=()
+
+if (( out_w >= 3000 )) && [[ "${STEAM_GS_NATIVE:-0}" != "1" ]]; then
+    ren_w=1920
+    ren_h=1080
+    extra_args+=(-F fsr)
+fi
+
+gs_cmd=(
+    gamescope
+    -W "$out_w" -H "$out_h"
+    -w "$ren_w" -h "$ren_h"
+    -r "$out_r"
+    -f
+    --force-grab-cursor
+    "${extra_args[@]}"
+    --
+)
+
+# Gamescope 内部は XWayland 経由の SDL x11 が最も安定する
+export SDL_VIDEODRIVER=x11
+
+# Gamescope 本体への LD_PRELOAD 二重注入を防ぐ
+# (ゲーム側のみオーバーレイを使いたい場合は STEAM_GS_KEEP_OVERLAY=1 で引き渡す)
+saved_preload="${LD_PRELOAD:-}"
+if [[ "${STEAM_GS_KEEP_OVERLAY:-0}" == "1" && -n "$saved_preload" ]]; then
+    game_cmd=(env "LD_PRELOAD=$saved_preload" "$@")
+else
+    game_cmd=("$@")
+fi
+
+if command -v gamemoderun >/dev/null 2>&1; then
+    exec env LD_PRELOAD="" gamemoderun "${gs_cmd[@]}" "${game_cmd[@]}"
+else
+    exec env LD_PRELOAD="" "${gs_cmd[@]}" "${game_cmd[@]}"
+fi

@@ -1,31 +1,51 @@
+/* Wlogout スタイル (ViegPhunt 風グロウアニメーション × Catppuccin Mocha) */
+
+@keyframes glowing {
+    0% {
+        box-shadow: 0 0 24px rgba(203, 166, 247, 0.75);
+    }
+    50% {
+        box-shadow: 0 0 30px rgba(245, 194, 231, 0.85);
+    }
+    100% {
+        box-shadow: 0 0 24px rgba(137, 180, 250, 0.75);
+    }
+}
+
 * {
-	background-image: none;
-	box-shadow: none;
+    background-image: none;
+    box-shadow: none;
+    font-family: "CodeNewRoman Nerd Font", sans-serif;
+    transition: all 180ms ease;
 }
 
 window {
-	background-color: rgba(12, 12, 12, 0.5);
+    background-color: rgba(17, 17, 27, 0.62);
 }
 
 button {
-    border-radius: 0;
-    border-color: black;
-	text-decoration-color: #FFFFFF;
-    color: #FFFFFF;
-	background-color: #1E1E1E;
-	border-style: solid;
-	border-width: 1px;
-	background-repeat: no-repeat;
-	background-position: center;
-	background-size: 25%;
+    border-radius: 24px;
+    border: 2px solid rgba(203, 166, 247, 0.35);
+    color: #cdd6f4;
+    background-color: rgba(30, 30, 46, 0.78);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 28%;
+    margin: 14px;
+    font-size: 16px;
+    font-weight: 700;
 }
 
-button:focus, button:active, button:hover {
-	background-color: #728C69;
-	outline-style: none;
+button:focus,
+button:active,
+button:hover {
+    background-color: rgba(49, 50, 68, 0.92);
+    border-color: #f5c2e7;
+    color: #f5c2e7;
+    background-size: 34%;
+    animation: glowing 1.2s ease-in-out infinite alternate;
+    outline-style: none;
 }
-
-/* setting for cattpuccion theme */
 
 #lock {
     background-image: url("/home/yoshimi/.config/wlogout/icons/lock.svg");

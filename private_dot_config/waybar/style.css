@@ -2,83 +2,172 @@
 @import "colors.css";
 
 * {
-  font-family: CodeNewRoman Nerd Font Propo;
-  font-size: 14px;
-  min-height: 0;
+    font-family: "CodeNewRoman Nerd Font Propo", "CodeNewRoman Nerd Font", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 0;
+    border: none;
 }
 
-#waybar {
-  background: transparent;
-  color: @text;
-  margin: 5px 5px;
+window#waybar {
+    background: transparent;
+    color: @text;
 }
 
-#workspaces {
-  border-radius: 1rem;
-  margin: 3px;
-  background-color: @surface0;
-  margin-left: 1rem;
+tooltip {
+    background: alpha(@base, 0.92);
+    border: 1px solid alpha(@mauve, 0.55);
+    border-radius: 12px;
+    color: @text;
 }
 
-#workspaces button {
-  color: @lavender;
-  border-radius: 1rem;
-  padding: 0.4rem;
+tooltip label {
+    color: @text;
+    padding: 4px 8px;
 }
 
-#workspaces button.active {
-  /* color: @sky; default*/
-  color: @accent_active;
-  border-radius: 1rem;
-}
-
-#workspaces button:hover {
-  color: @sapphire;
-  border-radius: 1rem;
-}
-
+/* 共通グラスピル外観 */
+#custom-power,
+#custom-layout,
+#workspaces,
 #custom-music,
-#tray,
+#pulseaudio,
 #backlight,
-#clock,
 #battery,
 #cpu,
 #custom-memory,
-#pulseaudio,
-#custom-lock,
+#clock,
+#tray,
+#custom-lock {
+    background-color: alpha(@base, 0.74);
+    border: 1px solid alpha(@surface2, 0.45);
+    border-radius: 14px;
+    padding: 4px 12px;
+    transition: all 0.2s ease;
+}
+
+#custom-power:hover,
+#custom-layout:hover,
+#custom-music:hover,
+#pulseaudio:hover,
+#backlight:hover,
+#battery:hover,
+#clock:hover,
+#custom-lock:hover {
+    background-color: alpha(@surface0, 0.88);
+    border-color: alpha(@mauve, 0.75);
+}
+
+/* 左側グループ */
 #custom-power {
-  background-color: @surface0;
-  padding: 0.5rem 1rem;
-  margin: 5px 0;
+    color: @red;
+    padding: 4px 13px 4px 12px;
 }
 
-#clock {
-  color: @blue;
-  border-radius: 0px 1rem 1rem 0px;
-  margin-right: 1rem;
+#custom-layout {
+    color: @mauve;
 }
 
-#battery {
-  color: @green;
+#custom-layout.scrolling {
+    color: @pink;
+    border-color: alpha(@pink, 0.50);
 }
 
-#battery.charging {
-  color: @green;
+#custom-layout.dwindle {
+    color: @sapphire;
+    border-color: alpha(@sapphire, 0.50);
 }
 
-#battery.warning:not(.charging) {
-  color: @red;
+#workspaces {
+    padding: 2px 6px;
+}
+
+#workspaces button {
+    color: @subtext0;
+    background: transparent;
+    border-radius: 10px;
+    padding: 2px 9px;
+    margin: 1px 2px;
+    transition: all 0.18s ease;
+}
+
+#workspaces button:hover {
+    color: @pink;
+    background: alpha(@surface1, 0.55);
+}
+
+#workspaces button.active {
+    color: @crust;
+    background: linear-gradient(135deg, @mauve, @pink);
+    font-weight: 700;
+    padding: 2px 12px;
+}
+
+#workspaces button.urgent {
+    color: @crust;
+    background-color: @red;
+}
+
+/* 中央: Dynamic Music Pill */
+#custom-music {
+    color: @pink;
+    border-color: alpha(@mauve, 0.65);
+    background: linear-gradient(135deg, alpha(@base, 0.82), alpha(@surface0, 0.82));
+    padding: 4px 16px;
+}
+
+#custom-music.playing {
+    color: @mauve;
+    border-color: alpha(@pink, 0.80);
+}
+
+#custom-music.paused {
+    color: @subtext0;
+    border-color: alpha(@surface2, 0.45);
+}
+
+#custom-music.stopped {
+    padding: 0;
+    margin: 0;
+    border: none;
+    background: transparent;
+}
+
+/* 右側グループ */
+#pulseaudio {
+    color: @peach;
+}
+
+#pulseaudio.muted {
+    color: @overlay1;
 }
 
 #backlight {
-  color: @yellow;
+    color: @yellow;
 }
 
-#backlight, #battery, #cpu, #custom-memory {
-    border-radius: 0;
+#battery {
+    color: @green;
 }
 
-/* メモリウィジェット: 閾値別カラー */
+#battery.charging {
+    color: @teal;
+}
+
+#battery.warning:not(.charging) {
+    color: @peach;
+}
+
+#battery.critical:not(.charging) {
+    color: @red;
+    animation: blink 1s ease-in-out infinite alternate;
+}
+
+#cpu {
+    color: @sapphire;
+}
+
+/* メモリウィジェット: 閾値別カラーを維持 */
 #custom-memory.normal {
     color: @green;
 }
@@ -102,29 +191,16 @@
     }
 }
 
-#pulseaudio {
-  color: @maroon;
-  border-radius: 1rem 0px 0px 1rem;
-  margin-left: 1rem;
-}
-
-#custom-music {
-  color: @mauve;
-  border-radius: 1rem;
-}
-
-#custom-lock {
-    border-radius: 1rem 0px 0px 1rem;
-    color: @lavender;
-}
-
-#custom-power {
-    margin-right: 1rem;
-    border-radius: 0px 1rem 1rem 0px;
-    color: @red;
+#clock {
+    color: @blue;
+    font-weight: 700;
 }
 
 #tray {
-  margin-right: 1rem;
-  border-radius: 1rem;
+    padding: 4px 10px;
+}
+
+#custom-lock {
+    color: @lavender;
+    padding: 4px 13px;
 }

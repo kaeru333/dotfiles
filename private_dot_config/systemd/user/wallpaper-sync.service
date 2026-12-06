@@ -1,0 +1,10 @@
+[Unit]
+Description=Google Drive 壁紙ディレクトリ同期 (wallpaper_sync.sh)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.config/hypr/scripts/wallpaper_sync.sh sync --if-configured
+Nice=10
+IOSchedulingClass=idle

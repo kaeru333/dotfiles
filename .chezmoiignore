@@ -30,6 +30,9 @@ Library/**                     # AquaSKK 等の ~/Library 配下（macOS のみ�
 .config/wlogout/**
 .config/rofi/**
 .config/dunst/**
+.config/cava/**
+.config/pavucontrol-catppuccin/**
+.config/systemd/**
 .config/foot/**
 .config/gtk-4.0/**
 .config/xremap/**
@@ -102,10 +105,17 @@ Library/**                     # AquaSKK 等の ~/Library 配下（macOS のみ�
 .config/ghostty/theme          # 現在の初期テーマ (light/dark)
 .config/waybar/colors.css      # frappe.css / latte.css へのシンボリックリンク
 
-# --- hypr: 一時ファイル・Claude ローカル設定 ---
+# --- hypr: 一時ファイル・バックアップ・Claude ローカル設定 ---
+.config/hypr/.backup/**
 .config/hypr/.claude/**
 .config/hypr/PROGRESS.md
 .config/hypr/llm_pop.*
+
+# --- cava / pavucontrol-catppuccin: 自動生成データ・PulseAudio Cookie を除外 ---
+.config/cava/shaders/**
+.config/cava/themes/**
+.config/pavucontrol-catppuccin/pulse/**
+.config/pavucontrol-catppuccin/pavucontrol.ini
 
 # --- カレンダー同期: 個人情報・OAuth クライアントシークレットを含む ---
 .config/vdirsyncer/**
@@ -119,6 +129,8 @@ Library/**                     # AquaSKK 等の ~/Library 配下（macOS のみ�
 **/*.log
 **/*.sock
 **/*.pid
+**/__pycache__/**
+**/*.pyc
 
 # --- OS / エディタの一時ファイル ---
 **/.DS_Store
@@ -126,8 +138,9 @@ Library/**                     # AquaSKK 等の ~/Library 配下（macOS のみ�
 **/*.swp
 **/*~
 
-# --- バックアップファイル全般（タイムスタンプ付き .bak.* を除外） ---
+# --- バックアップファイル全般（タイムスタンプ付き .bak.* / .bak-* を除外） ---
 **/*.bak.*
+**/*.bak-*
 
 # --- fcitx5 / libskk: マシン依存ファイル ---
 .config/fcitx5/skk/user.dict          # SKK 学習履歴（マシン毎に独立）

@@ -7,6 +7,9 @@ MODES_DIR="$HYPR_DIR/modes"
 STATE_FILE="/tmp/hypr_monitor_mode"
 LOCK_CMD="hyprlock"
 
+# shellcheck source=/dev/null
+source "$HYPR_DIR/scripts/_hypr_ipc.sh"
+
 # 全 workspace 名 (workspaces.conf と対応させること)
 WORKSPACES=(shell mon term web chat AI kaggle)
 
@@ -17,7 +20,7 @@ WORKSPACES=(shell mon term web chat AI kaggle)
 # hyprpaper 0.8.4 の desc: 指定は使えない
 # (フル記述は rc=0 だが無反応, 前方一致は Invalid monitor) ので,
 # restart_wallpaper() が EDID 記述からコネクタ名を解決して上書きする.
-DELL_U2718Q_WALLPAPER="$HOME/Pictures/wallpaper/line_art_v2_4x/20260513_171601_line_art_4x.png"
+DELL_U2718Q_WALLPAPER="$HOME/Pictures/wallpaper/hypr_rice_2026/misty_shrine_forest.png"
 DELL_U2718Q_DESC_PREFIX="Dell Inc. DELL U2718Q"
 
 # レイアウト確定後に hyprpaper を再起動する.
@@ -39,11 +42,18 @@ restart_wallpaper() {
     done
 
     # Dell U2718Q が居るコネクタを EDID 記述から解決し, 専用の壁紙を貼る
+    # 壁紙ピッカーでユーザーが選んだ壁紙が記録されていればそれを優先する
+    local wp="$DELL_U2718Q_WALLPAPER"
+    local state_wp="${XDG_STATE_HOME:-$HOME/.local/state}/current-wallpaper"
+    if [[ -f "$state_wp" ]]; then
+        local saved
+        saved=$(cat "$state_wp" 2>/dev/null || true)
+        [[ -n "$saved" && -f "$saved" ]] && wp="$saved"
+    fi
     local name
     while read -r name; do
         [[ -n "$name" ]] || continue
-        hyprctl hyprpaper preload "$DELL_U2718Q_WALLPAPER" >/dev/null
-        hyprctl hyprpaper wallpaper "$name,$DELL_U2718Q_WALLPAPER" >/dev/null
+        hyprctl hyprpaper wallpaper "${name},${wp},cover" >/dev/null 2>&1 || true
     done < <(hyprctl monitors -j 2>/dev/null \
         | jq -r --arg p "$DELL_U2718Q_DESC_PREFIX" \
             '.[] | select(.description | startswith($p)) | .name')
@@ -51,8 +61,7 @@ restart_wallpaper() {
 
 # 蓋スイッチのバインドを lid.sh に復元する (switch on/off 両方)
 restore_lid_binds() {
-    hyprctl keyword "bindl=,switch:on:Lid Switch, exec, $HYPR_DIR/scripts/lid.sh"
-    hyprctl keyword "bindl=,switch:off:Lid Switch, exec, $HYPR_DIR/scripts/lid.sh"
+    hypr_bind_lid "$HYPR_DIR/scripts/lid.sh"
 }
 
 # 接続モニターが1枚だけのとき, 全 workspace をそのモニターへ集約する
@@ -65,7 +74,7 @@ apply_single() {
         # ランタイムで強制有効化してから再取得するフォールバック
         echo "警告: 接続モニターを検出できません．eDP-1 を強制有効化します"
         hyprctl notify 2 3000 0 "警告: 接続モニターなし．eDP-1 を強制有効化"
-        hyprctl keyword monitor "eDP-1,preferred,auto,1"
+        hypr_monitor_enable "eDP-1" preferred auto 1
         sleep 1
         mon=$(hyprctl monitors -j 2>/dev/null | jq -r '.[0].name')
         if [[ -z "$mon" || "$mon" == "null" ]]; then
@@ -118,15 +127,13 @@ apply_single() {
     # 蓋が閉じている & 集約先が内蔵でない場合は内蔵をランタイムで無効化
     # (reload 直後は monitors.conf 再読込で eDP-1 が有効な状態なので, reload の後に打つ)
     if [[ "$lid" == "closed" && "$mon" != "eDP-1" ]]; then
-        hyprctl keyword monitor "eDP-1,disable"
+        hypr_monitor_disable "eDP-1"
     fi
 
     # 既存 workspace を強制的に唯一のモニターへ移動
-    local batch=""
     for ws in "${WORKSPACES[@]}"; do
-        batch+="dispatch moveworkspacetomonitor name:$ws $mon; "
+        hypr_move_ws_to_mon "name:$ws" "$mon"
     done
-    hyprctl --batch "${batch% }"
 
     # リッドスイッチのバインドを lid.sh に復元
     restore_lid_binds
@@ -178,58 +185,54 @@ apply_mode() {
     # モード2 (蓋閉じクラムシェル運用) は内蔵をランタイムで無効化する
     # (永続ファイルには書かず, reload で有効に戻った直後に keyword で適用する)
     if [[ "$mode" == "2" ]]; then
-        hyprctl keyword monitor "eDP-1,disable"
+        hypr_monitor_disable "eDP-1"
     fi
 
     # ワークスペースの再配置
     case "$mode" in
         1)
-            hyprctl --batch "\
-                dispatch moveworkspacetomonitor name:shell eDP-1; \
-                dispatch moveworkspacetomonitor name:mon DP-2; \
-                dispatch moveworkspacetomonitor name:term DP-2; \
-                dispatch moveworkspacetomonitor name:web HDMI-A-1; \
-                dispatch moveworkspacetomonitor name:chat HDMI-A-1; \
-                dispatch moveworkspacetomonitor name:AI HDMI-A-1"
+            hypr_move_ws_to_mon "name:shell" "eDP-1"
+            hypr_move_ws_to_mon "name:mon" "DP-2"
+            hypr_move_ws_to_mon "name:term" "DP-2"
+            hypr_move_ws_to_mon "name:web" "HDMI-A-1"
+            hypr_move_ws_to_mon "name:chat" "HDMI-A-1"
+            hypr_move_ws_to_mon "name:AI" "HDMI-A-1"
             ;;
         2)
-            hyprctl --batch "\
-                dispatch moveworkspacetomonitor name:shell DP-1; \
-                dispatch moveworkspacetomonitor name:mon DP-2; \
-                dispatch moveworkspacetomonitor name:term DP-2; \
-                dispatch moveworkspacetomonitor name:web HDMI-A-1; \
-                dispatch moveworkspacetomonitor name:chat HDMI-A-1; \
-                dispatch moveworkspacetomonitor name:AI HDMI-A-1"
+            hypr_move_ws_to_mon "name:shell" "DP-1"
+            hypr_move_ws_to_mon "name:mon" "DP-2"
+            hypr_move_ws_to_mon "name:term" "DP-2"
+            hypr_move_ws_to_mon "name:web" "HDMI-A-1"
+            hypr_move_ws_to_mon "name:chat" "HDMI-A-1"
+            hypr_move_ws_to_mon "name:AI" "HDMI-A-1"
             ;;
         3)
             # HDMI-A-1 の接続有無で分岐
             if hyprctl monitors -j 2>/dev/null | grep -q '"name": "HDMI-A-1"'; then
-                hyprctl --batch "\
-                    dispatch moveworkspacetomonitor name:shell eDP-1; \
-                    dispatch moveworkspacetomonitor name:mon eDP-1; \
-                    dispatch moveworkspacetomonitor name:term eDP-1; \
-                    dispatch moveworkspacetomonitor name:web HDMI-A-1; \
-                    dispatch moveworkspacetomonitor name:chat HDMI-A-1; \
-                    dispatch moveworkspacetomonitor name:AI HDMI-A-1"
+                hypr_move_ws_to_mon "name:shell" "eDP-1"
+                hypr_move_ws_to_mon "name:mon" "eDP-1"
+                hypr_move_ws_to_mon "name:term" "eDP-1"
+                hypr_move_ws_to_mon "name:web" "HDMI-A-1"
+                hypr_move_ws_to_mon "name:chat" "HDMI-A-1"
+                hypr_move_ws_to_mon "name:AI" "HDMI-A-1"
             else
                 # HDMI 未接続: 全ワークスペースを eDP-1 に集約
-                hyprctl --batch "\
-                    dispatch moveworkspacetomonitor name:shell eDP-1; \
-                    dispatch moveworkspacetomonitor name:mon eDP-1; \
-                    dispatch moveworkspacetomonitor name:term eDP-1; \
-                    dispatch moveworkspacetomonitor name:web eDP-1; \
-                    dispatch moveworkspacetomonitor name:chat eDP-1; \
-                    dispatch moveworkspacetomonitor name:AI eDP-1"
+                hypr_move_ws_to_mon "name:shell" "eDP-1"
+                hypr_move_ws_to_mon "name:mon" "eDP-1"
+                hypr_move_ws_to_mon "name:term" "eDP-1"
+                hypr_move_ws_to_mon "name:web" "eDP-1"
+                hypr_move_ws_to_mon "name:chat" "eDP-1"
+                hypr_move_ws_to_mon "name:AI" "eDP-1"
             fi
             ;;
     esac
 
     # リッドスイッチの制御
     if [[ "$mode" == "2" ]]; then
-        # モード2: 蓋閉じでもスリープしないようバインド解除
-        hyprctl keyword unbind "SWITCH,,Lid Switch"
+        # モード 2: 蓋閉じでもスリープしないようバインド解除
+        hypr_unbind_lid
     else
-        # モード1/3: リッドスイッチのバインドを lid.sh に復元
+        # モード 1/3: リッドスイッチのバインドを lid.sh に復元
         restore_lid_binds
     fi
 

@@ -1,0 +1,20 @@
+{{ if eq .chezmoi.os "linux" -}}
+#!/usr/bin/env bash
+# Linux 環境の壁紙セットアップ:
+#   Google Drive (gdrive:os/wallpaper) から壁紙一式を ~/Pictures/wallpaper へ取得し，
+#   バックグラウンド定期同期タイマー (wallpaper-sync.timer) を有効化する．
+# wallpaper_sync.sh hash: {{ include "private_dot_config/hypr/scripts/executable_wallpaper_sync.sh" | sha256sum }}
+
+set -euo pipefail
+
+SYNC_SCRIPT="$HOME/.config/hypr/scripts/wallpaper_sync.sh"
+
+if [[ -x "$SYNC_SCRIPT" ]]; then
+    "$SYNC_SCRIPT" pull --if-configured || echo "WARN: 壁紙の初期同期をスキップしました"
+fi
+
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl --user daemon-reload 2>/dev/null || true
+    systemctl --user enable --now wallpaper-sync.timer 2>/dev/null || true
+fi
+{{ end -}}
