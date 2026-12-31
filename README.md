@@ -1,7 +1,7 @@
 # dotfiles
 
 Linux (EndeavourOS / Hyprland) と macOS (AeroSpace) の個人環境設定。
-fish / tmux / Neovim / 各種ターミナルは両 OS で共有し、ウィンドウマネージャ等の OS 固有設定は
+zsh (および旧 fish) / herdr / tmux / Neovim / 各種ターミナルは両 OS で共有し、ウィンドウマネージャ等の OS 固有設定は
 `.chezmoiignore` 内で `.chezmoi.os` により振り分けて、**同一リポジトリで両 OS に対応**しています。
 [chezmoi](https://www.chezmoi.io/) で管理、[Bitwarden](https://bitwarden.com/) と連携して秘密情報を分離。
 
@@ -45,6 +45,7 @@ chezmoi init --apply kaeru333/dotfiles
 | after 20 | `brew-bundle` | `~/.config/homebrew/Brewfile` を適用（アプリ/CLI/フォント/VSCode拡張/uv/npm） |
 | after 30 | `fisher-plugins` | fisher 本体 + `fish_plugins` を同期 |
 | after 40 | `tmux-tpm` | tpm を clone し tmux プラグインを導入 |
+| after 45 | `zsh-plugins` | `zsh-abbr` / `zsh-z` / `zsh-syntax-highlighting` を clone |
 | after 50 | `macos-postinstall` | sketchybar/borders をサービス起動、AeroSpace 起動、SKK-JISYO.L 取得 |
 | onchange 60 | `macos-defaults` | Dock/Finder/キーボード等の `defaults` を適用 |
 
@@ -76,7 +77,7 @@ brew bundle cleanup --file=~/.config/homebrew/Brewfile
 | ランチャー | rofi | Raycast |
 | 通知 | dunst | — |
 | キーリマップ | xremap | karabiner |
-| Shell | fish | fish |
+| Shell | zsh | zsh |
 | Terminal | foot / wezterm | alacritty / ghostty / wezterm |
 | Editor | Neovim (lazy.nvim) | Neovim (lazy.nvim) |
 | Multiplexer | tmux (tpm) | tmux (tpm) |
@@ -88,10 +89,12 @@ OS 固有のディレクトリは `.chezmoiignore`（`.chezmoi.os` 分岐）で�
 ```
 ~/
 ├── .gitconfig          ← git（name/email は Bitwarden 注入）
+├── .zshenv             ← zsh の ZDOTDIR (~/.config/zsh) 指定
 ├── .latexmkrc          ← LaTeX ビルド設定
 └── .config/
     │  # --- 共有（両 OS）---
     ├── nvim/           ← Neovim (lazy.nvim)
+    ├── zsh/            ← zsh shell + abbreviations + functions
     ├── fish/           ← fish shell + abbreviations + functions
     ├── tmux/           ← tmux（plugins は tpm が管理）
     ├── wezterm/        ← ターミナルエミュレータ

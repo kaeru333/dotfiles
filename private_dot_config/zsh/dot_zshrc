@@ -1,0 +1,190 @@
+# ~/.config/zsh/.zshrc
+# fish/config.fish からの移行版 (Linux / macOS 共通)
+
+# --- 基本環境変数 -----------------------------------------------------------
+export EDITOR="nvim"
+export VISUAL="nvim"
+export INFORMIXDIR="$HOME/Downloads"
+export VIRTUAL_ENV_DISABLE_PROMPT=1
+export EARBUDS_MAC="E8:EE:CC:AC:ED:08"
+
+# --- OS 判定 ----------------------------------------------------------------
+IS_MACOS=0
+IS_LINUX=0
+case "$(uname -s)" in
+  Darwin) IS_MACOS=1 ;;
+  Linux)  IS_LINUX=1 ;;
+esac
+
+# --- PATH 設定 (重複排除) ---------------------------------------------------
+typeset -U path PATH
+
+if (( IS_MACOS )); then
+  [[ -d /opt/homebrew/bin ]] && path=(/opt/homebrew/bin /opt/homebrew/sbin $path)
+else
+  [[ -d /home/linuxbrew/.linuxbrew/bin ]] && path=(/home/linuxbrew/.linuxbrew/bin $path)
+fi
+
+# 共通 PATH
+for p in \
+  "$HOME/.local/bin" \
+  "$HOME/go/bin" \
+  "$HOME/.npm-global/bin" \
+  "$HOME/.cabal/bin" \
+  "$HOME/.ghcup/bin" \
+  "$HOME/.local/share/fnm" \
+  "$HOME/Android/Sdk/platform-tools" \
+  "$HOME/Android/Sdk/cmdline-tools/latest/bin" \
+  "$HOME/Android/Sdk/emulator"; do
+  [[ -d "$p" ]] && path=("$p" $path)
+done
+
+# Android SDK
+[[ -d "$HOME/Android/Sdk" ]] && export ANDROID_HOME="$HOME/Android/Sdk"
+
+# Deno
+[[ -f "$HOME/.deno/env" ]] && source "$HOME/.deno/env"
+
+# Rustup / Cargo
+[[ -f "$HOME/.cargo/env" ]] && source "$HOME/.cargo/env"
+
+# GHCup
+: "${GHCUP_INSTALL_BASE_PREFIX:=$HOME}"
+export GHCUP_INSTALL_BASE_PREFIX
+
+# Linux 専用設定
+if (( IS_LINUX )); then
+  for p in /opt/f5/vpn "$HOME/anaconda3/bin" /usr/local/texlive/2025/bin/x86_64-linux; do
+    [[ -d "$p" ]] && path=("$p" $path)
+  done
+  export GTK_IM_MODULE="fcitx"
+  export QT_IM_MODULE="fcitx"
+  export XMODIFIERS="@im=fcitx"
+fi
+
+# Google Cloud SDK
+if [[ -f "$HOME/google-cloud-sdk/path.zsh.inc" ]]; then
+  source "$HOME/google-cloud-sdk/path.zsh.inc"
+fi
+
+# --- 履歴・シェルオプション -------------------------------------------------
+HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history"
+mkdir -p "$(dirname "$HISTFILE")" 2>/dev/null
+HISTSIZE=10000
+SAVEHIST=10000
+setopt share_history hist_ignore_dups hist_ignore_space autocd interactive_comments
+
+# --- キーバインド -----------------------------------------------------------
+# EDITOR=nvim により vi モードへ自動切替されるのを防ぎ，Emacs バインドを維持する
+bindkey -e
+# Ctrl-X Ctrl-E: 現在のコマンドラインを $EDITOR (nvim) で編集する (Linux/macOS 共通)
+autoload -Uz edit-command-line
+zle -N edit-command-line
+bindkey '^X^E' edit-command-line
+
+# --- 補完 -------------------------------------------------------------------
+ZSH_COMPDUMP="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
+mkdir -p "$(dirname "$ZSH_COMPDUMP")" 2>/dev/null
+autoload -Uz compinit
+compinit -d "$ZSH_COMPDUMP"
+
+# --- プロンプト (Git ブランチ表示・コマンド実行後1行空け) --------------------
+autoload -Uz vcs_info add-zsh-hook
+setopt prompt_subst
+zstyle ':vcs_info:git:*' formats ' (%F{magenta}%b%f)'
+
+_zsh_prompt_pwd=""
+_zsh_update_prompt_pwd() {
+  local p="${PWD/#$HOME/~}"
+  local -a parts=(${(s:/:)p})
+  if (( ${#parts} <= 1 )); then
+    _zsh_prompt_pwd="$p"
+    return
+  fi
+  local out="" i seg
+  [[ "$p" == /* ]] && out="/"
+  for (( i = 1; i < ${#parts}; i++ )); do
+    seg="${parts[$i]}"
+    if [[ "$seg" == "~" ]]; then
+      out+="~/"
+    elif [[ "$seg" == .* ]]; then
+      out+="${seg[1,2]}/"
+    else
+      out+="${seg[1]}/"
+    fi
+  done
+  _zsh_prompt_pwd="${out}${parts[-1]}"
+}
+
+_zsh_need_newline=0
+_zsh_mark_newline() { _zsh_need_newline=1 }
+_zsh_precmd() {
+  _zsh_update_prompt_pwd
+  vcs_info
+  if (( _zsh_need_newline )); then
+    print
+    _zsh_need_newline=0
+  fi
+}
+add-zsh-hook preexec _zsh_mark_newline
+add-zsh-hook precmd _zsh_precmd
+PROMPT='%F{cyan}${_zsh_prompt_pwd}%f${vcs_info_msg_0_} %F{green}❯%f '
+
+# --- ツール連携 -------------------------------------------------------------
+(( $+commands[direnv] )) && eval "$(direnv hook zsh)"
+(( $+commands[fnm] ))    && eval "$(fnm env --use-on-cd)"
+(( $+commands[fzf] ))    && source <(fzf --zsh 2>/dev/null) || true
+
+# git gtr
+if (( $+commands[git] )) && git gtr init zsh >/dev/null 2>&1; then
+  eval "$(git gtr init zsh)"
+fi
+
+# --- 関数・秘匿設定・Abbr ---------------------------------------------------
+[[ -f "${ZDOTDIR:-$HOME/.config/zsh}/functions.zsh" ]] && source "${ZDOTDIR:-$HOME/.config/zsh}/functions.zsh"
+[[ -f "${ZDOTDIR:-$HOME/.config/zsh}/secrets.zsh" ]]   && source "${ZDOTDIR:-$HOME/.config/zsh}/secrets.zsh"
+
+# zsh-z の読み込み (fish の jethrokuan/z データをそのまま引き継ぐ)
+export ZSHZ_DATA="${XDG_DATA_HOME:-$HOME/.local/share}/z/data"
+for z_plugin in \
+  /usr/share/zsh/plugins/zsh-z/zsh-z.plugin.zsh \
+  /opt/homebrew/share/zsh-z/zsh-z.plugin.zsh \
+  /home/linuxbrew/.linuxbrew/share/zsh-z/zsh-z.plugin.zsh \
+  "${ZDOTDIR:-$HOME/.config/zsh}/plugins/zsh-z/zsh-z.plugin.zsh"; do
+  if [[ -f "$z_plugin" ]]; then
+    source "$z_plugin"
+    break
+  fi
+done
+
+# zsh-abbr の読み込み (システム / Homebrew / ローカルプラグイン順で探索)
+for abbr_plugin in \
+  /usr/share/zsh/plugins/zsh-abbr/zsh-abbr.zsh \
+  /opt/homebrew/share/zsh-abbr/zsh-abbr.zsh \
+  /home/linuxbrew/.linuxbrew/share/zsh-abbr/zsh-abbr.zsh \
+  "${ZDOTDIR:-$HOME/.config/zsh}/plugins/zsh-abbr/zsh-abbr.zsh"; do
+  if [[ -f "$abbr_plugin" ]]; then
+    source "$abbr_plugin"
+    break
+  fi
+done
+
+[[ -f "${ZDOTDIR:-$HOME/.config/zsh}/abbr.zsh" ]] && source "${ZDOTDIR:-$HOME/.config/zsh}/abbr.zsh"
+
+# zsh-syntax-highlighting の読み込み (必ず ZLE プラグインの末尾で読み込む)
+for hl_plugin in \
+  /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+  /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+  /home/linuxbrew/.linuxbrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+  "${ZDOTDIR:-$HOME/.config/zsh}/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"; do
+  if [[ -f "$hl_plugin" ]]; then
+    source "$hl_plugin"
+    break
+  fi
+done
+
+# --- herdr 自動起動 ---------------------------------------------------------
+# status is-interactive 相当・HERDR_ENV/TMUX 二重起動防止・herdr 存在確認
+if [[ -o interactive ]] && [[ -z "$HERDR_ENV" ]] && [[ -z "$TMUX" ]] && (( $+commands[herdr] )); then
+  herdr
+fi

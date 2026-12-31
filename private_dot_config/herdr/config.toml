@@ -3,6 +3,10 @@ onboarding = false
 # tmux (~/.config/tmux/tmux.conf) に寄せたキーバインド．
 # 反映方法: `herdr server reload-config` もしくは prefix+shift+r で再読み込み．
 
+[terminal]
+# 新規ペインの既定シェル (Linux / macOS 共通の /bin/zsh を指定) ．
+default_shell = "/bin/zsh"
+
 [keys]
 # prefix を tmux と同じ ctrl+s に変更 (herdr の既定は ctrl+b) ．
 prefix = "ctrl+s"

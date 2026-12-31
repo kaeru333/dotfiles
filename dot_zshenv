@@ -1,0 +1,3 @@
+# ~/.zshenv
+# zsh の設定ファイルを ~/.config/zsh 配下に集約する
+export ZDOTDIR="${XDG_CONFIG_HOME:-$HOME/.config}/zsh"

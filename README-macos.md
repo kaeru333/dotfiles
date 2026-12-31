@@ -60,6 +60,7 @@ chezmoi init --apply kaeru333/dotfiles
 | after 20 | `brew-bundle` | `~/.config/homebrew/Brewfile` を適用（CLI / アプリ / フォント / VSCode 拡張 / uv / npm） |
 | after 30 | `fisher-plugins` | fisher 本体 + `fish_plugins` を同期 |
 | after 40 | `tmux-tpm` | tpm を clone し tmux プラグインを導入 |
+| after 45 | `zsh-plugins` | `zsh-abbr` / `zsh-z` / `zsh-syntax-highlighting` を clone |
 | after 50 | `macos-postinstall` | sketchybar / borders をサービス起動、AeroSpace 起動、SKK-JISYO.L 取得 |
 | onchange 60 | `macos-defaults` | Dock / Finder / キーボード等の `defaults` を適用 |
 
